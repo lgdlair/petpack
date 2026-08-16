@@ -34,16 +34,51 @@ Python 3.9+.
 
 | command | does |
 |:--|:--|
-| `micro IMAGE -o DIR` | one image → all 9 rows via deterministic micro-transforms |
+| `rig PLAN.json -o DIR` | cutout rig: real per-joint motion from one flat image |
+| `micro IMAGE -o DIR` | one image → all 9 rows via whole-body micro-transforms |
 | `pack FRAMES_DIR -o DIR` | your own per-state frames → sheet |
 | `cell IMAGE -o cell.png` | one normalized 192×208 transparent cell |
+| `grid CELL.png -o grid.png` | upscaled cell with a coordinate grid, to read part boxes off |
 | `verify DIR` | check geometry, row occupancy, `pet.json` fields |
 
-Shared image options: `--key` (chroma key color, default `#FF00FF`, or `none`),
-`--fuzz` (key tolerance %, default 18), `--despill` (kill the colored fringe),
-`--fit` (fraction of the cell the subject fills, default 0.90).
+Shared image options: `--key` (chroma key color, default `#FF00FF`; `none`; or
+`flood` to flood in from the corners when subject and background are close in
+color), `--fuzz` (tolerance %, default 18), `--despill` (kill the colored fringe),
+`--isolate` (keep only the largest blob — drops contact-sheet neighbours and index
+numbers), `--crop x0,y0,x1,y1`, `--fit` (fraction of the cell the subject fills,
+default 0.90).
+
+### Identify before you animate
+
+A watermelon does not fly. Decide what the subject *is* — one body or a rider on a
+mount, which way it faces, which parts articulate and which are rigid — and only
+then decide what each of the nine states means for that anatomy. A mounted knight
+cannot wave an arm welded to a shield; its `waving` is the horse rearing. The
+`SKILL.md` in this repo walks an agent through that pass before any pixels move.
 
 Pet options: `--name`, `--id`, `--desc`, `--format webp|png`.
+
+### `rig` — real joints, still zero model calls
+
+Name the parts that stick out into empty space, give each a box and a pivot on its
+joint, and key the nine rows as per-part rotations. `grid` prints the cell with
+coordinates so you can read boxes off it.
+
+```json
+{
+  "cell": "cell.png",
+  "parts": {"tail": {"box": [152, 94, 188, 184], "pivot": [154, 98]}},
+  "states": {
+    "idle": [{}, {"body": {"dy": -1}, "tail": {"rot": 2}}],
+    "running-right": "mirror:running-left"
+  }
+}
+```
+
+The part rectangle is erased and redrawn transformed, so boxes must be tight, the
+pivot must sit on the joint, and angles want to stay near ±4-6°. Limbs that cross
+other geometry — a sword over the legs — cannot be cut cleanly; move the body
+instead. Full rules in `SKILL.md`.
 
 ### `micro` — one image, zero model calls
 
